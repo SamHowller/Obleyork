@@ -43,9 +43,9 @@
         "sameAs": ["https://www.instagram.com/obleyork"],
         "openingHoursSpecification": [{
             "@type": "OpeningHoursSpecification",
-            "dayOfWeek": ["Thursday", "Friday", "Saturday", "Sunday"],
+            "dayOfWeek": ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
             "opens": "14:00",
-            "closes": "22:00"
+            "closes": "21:00"
         }]
     }
     </script>
@@ -364,7 +364,7 @@
             </div>
             <div>
                 <h4 class="font-title font-bold text-white mb-3 text-sm uppercase tracking-wider" data-i18n="footerHoursT">Horario y atención</h4>
-                <p class="text-sm text-white/80" data-i18n="footerHours">Jueves a domingo: 2:00 PM – 10:00 PM</p>
+                <p class="text-sm text-white/80" data-i18n="footerHours">Martes a domingo: 2:00 PM – 9:00 PM</p>
                 <p class="text-sm text-white/80 mt-1" data-i18n="footerPickup">Pick-up en zonas designadas de Queens / Brooklyn</p>
                 <p class="text-sm text-brand-caramel mt-2 font-medium" data-i18n="footerConfirm">* Confirmamos cada pedido por WhatsApp.</p>
             </div>
@@ -533,8 +533,8 @@
     const CONFIG = {
         WHATSAPP_NUMBER: "13476850914",
         CURRENCY: "$",
-        OPEN_DAYS: [4, 5, 6, 0],       // jueves, viernes, sábado, domingo
-        OPEN_HOUR: 14, CLOSE_HOUR: 22, // 2:00 PM – 10:00 PM
+        OPEN_DAYS: [2, 3, 4, 5, 6, 0], // martes a domingo
+        OPEN_HOUR: 14, CLOSE_HOUR: 21, // 2:00 PM – 9:00 PM
         SLOT_MINUTES: 30,
         DELIVERY_METHODS: [
             { id: "pickup-queens",   es: "Pick-up Queens",      en: "Pick-up Queens",      delivery: false },
@@ -721,7 +721,7 @@
             how3t: "Envía a WhatsApp", how3: "Generamos el mensaje listo y te confirmamos disponibilidad.",
             footerAbout: "\"Un pedacito de Colombia en cada bocado\". Llevamos la tradición y la dulzura colombiana a Nueva York.",
             call: "Llamar al +1 (347) 685-0914",
-            footerHoursT: "Horario y atención", footerHours: "Jueves a domingo: 2:00 PM – 10:00 PM",
+            footerHoursT: "Horario y atención", footerHours: "Martes a domingo: 2:00 PM – 9:00 PM",
             footerPickup: "Pick-up en zonas designadas de Queens / Brooklyn", footerConfirm: "* Confirmamos cada pedido por WhatsApp.",
             footerLegalT: "Aviso legal y alérgenos",
             footerLegal: "Los precios están en USD. Enviar el pedido por WhatsApp no genera ningún cobro; la confirmación final y el método de pago se acuerdan directamente con nosotros.",
@@ -772,7 +772,7 @@
             how3t: "Send via WhatsApp", how3: "We prepare the message for you and confirm availability.",
             footerAbout: "\"A little piece of Colombia in every bite\". Bringing Colombian tradition and sweetness to New York.",
             call: "Call +1 (347) 685-0914",
-            footerHoursT: "Hours", footerHours: "Thursday to Sunday: 2:00 PM – 10:00 PM",
+            footerHoursT: "Hours", footerHours: "Tuesday to Sunday: 2:00 PM – 9:00 PM",
             footerPickup: "Pick-up at designated spots in Queens / Brooklyn", footerConfirm: "* Every order is confirmed via WhatsApp.",
             footerLegalT: "Legal & allergens",
             footerLegal: "Prices are in USD. Sending your order via WhatsApp does not charge you; final confirmation and payment method are agreed directly with us.",
