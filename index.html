@@ -563,6 +563,7 @@
                         <span id="cartTotal" class="text-brand-terracotta">$0.00</span>
                     </div>
                 </div>
+                <p id="checkoutHoursNotice" class="hidden rounded-xl border border-brand-terracotta/40 bg-brand-cream px-3 py-2.5 text-sm font-semibold text-brand-cacao" tabindex="-1"></p>
                 <button id="checkoutWhatsAppBtn" type="button" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 text-base disabled:opacity-50 disabled:cursor-not-allowed">
                     <i data-lucide="message-square" class="w-5 h-5"></i>
                     <span data-i18n="sendOrder">Enviar pedido por WhatsApp</span>
@@ -1417,6 +1418,7 @@
         $("cartTotal").textContent = money(total);
         $("checkoutForm").classList.toggle("hidden", cart.length === 0);
         $("checkoutWhatsAppBtn").disabled = cart.length === 0;
+        if (!$("checkoutHoursNotice").classList.contains("hidden")) updateCheckoutHoursNotice(true);
         updateDeliveryFields();
         refreshIcons();
     }
@@ -1448,6 +1450,7 @@
     }
 
     function closeCart() {
+        updateCheckoutHoursNotice(false);
         const drawer = $("cartDrawer");
         $("cartBackdrop").classList.add("opacity-0");
         drawer.querySelector(".id-cart-panel").classList.add("translate-x-full");
@@ -1537,9 +1540,51 @@
         if (fieldId) $(fieldId).focus();
     }
 
+    const nyOrderClock = new Intl.DateTimeFormat("en-US", {
+        timeZone: "America/New_York", weekday: "short", hour: "numeric", hourCycle: "h23"
+    });
+
+    function checkoutHoursMessage(now = new Date(), language = lang) {
+        const clock = Object.fromEntries(nyOrderClock.formatToParts(now).map(({ type, value }) => [type, value]));
+        const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(clock.weekday);
+        const hour = Number(clock.hour);
+        const spanish = language === "es";
+        const opening = (CONFIG.OPEN_HOUR % 12 || 12) + (spanish
+            ? (CONFIG.OPEN_HOUR >= 12 ? " p. m." : " a. m.")
+            : (CONFIG.OPEN_HOUR >= 12 ? " p.m." : " a.m."));
+        const openDay = CONFIG.OPEN_DAYS.includes(day);
+        if (openDay && hour >= CONFIG.OPEN_HOUR && hour < CONFIG.CLOSE_HOUR) return "";
+        if (openDay && hour < CONFIG.OPEN_HOUR) {
+            return spanish ? `¡Ups! Aún no estamos abiertos. Hoy abrimos a las ${opening}`
+                : `Oops! We're not open yet. We open today at ${opening}`;
+        }
+
+        let offset = 1;
+        while (offset < 7 && !CONFIG.OPEN_DAYS.includes((day + offset) % 7)) offset++;
+        const names = spanish
+            ? ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"]
+            : ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const next = offset === 1 ? (spanish ? "mañana" : "tomorrow")
+            : (spanish ? "el " : "on ") + names[(day + offset) % 7];
+        if (spanish) return `¡Ups! ${openDay ? "Ya cerramos por hoy." : "Hoy no estamos abiertos."} Abrimos ${next} a las ${opening}`;
+        return `Oops! ${openDay ? "We're closed for the day." : "We're closed today."} We open ${next} at ${opening}`;
+    }
+
+    function updateCheckoutHoursNotice(show) {
+        const box = $("checkoutHoursNotice");
+        const msg = show && cart.length ? checkoutHoursMessage() : "";
+        box.textContent = msg;
+        box.classList.toggle("hidden", !msg);
+        return Boolean(msg);
+    }
+
     function handleCheckoutWhatsApp() {
         $("formError").classList.add("hidden");
         if (cart.length === 0) return showFormError(t("errEmpty"));
+        if (updateCheckoutHoursNotice(true)) {
+            $("checkoutHoursNotice").focus();
+            return;
+        }
 
         const name = $("customerName").value.trim();
         const method = currentMethod();
