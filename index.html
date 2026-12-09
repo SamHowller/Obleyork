@@ -101,7 +101,7 @@
             background-size: cover !important;
             background-position: center !important;
         }
-        /* Logotipo adaptable; el modo oscuro solo cambia la navegación. */
+        /* Logotipo adaptable al tema elegido. */
         .obleyork-brand {
             display: block;
             flex-shrink: 0;
@@ -158,6 +158,59 @@
             background-size: cover !important;
             background-position: center !important;
         }
+
+        /* Claro es el estado inicial; la luna elige el tema de toda la web. */
+        html { color-scheme: only light; }
+        html[data-obleyork-theme="dark"] {
+            color-scheme: dark;
+            --night-bg: #201810;
+            --night-panel: #30241b;
+            --night-surface: #3b2c21;
+            --night-ink: #f8eadd;
+            --night-muted: #dbc7b7;
+            --night-line: #775a43;
+            --night-accent: #ffad76;
+            background: var(--night-bg) !important;
+            color: var(--night-ink);
+        }
+        html[data-obleyork-theme="dark"] body { color: var(--night-ink); }
+        html[data-obleyork-theme="dark"] .site-bg {
+            background: linear-gradient(rgba(29, 21, 15, .86), rgba(29, 21, 15, .90)),
+                        var(--bg-claro) center / cover no-repeat;
+        }
+        html[data-obleyork-theme="dark"] .hero-bg {
+            background-image: linear-gradient(90deg, rgba(28, 19, 13, .42), rgba(28, 19, 13, .12)) !important;
+        }
+        html[data-obleyork-theme="dark"] :is([class~="bg-white"], [class~="bg-white/80"], [class~="bg-white/90"], [class~="bg-white/95"]) { background-color: var(--night-panel); }
+        html[data-obleyork-theme="dark"] :is([class~="bg-brand-cream"], [class~="bg-brand-cream/50"], [class~="bg-brand-cream/60"], [class~="bg-brand-cream/80"], [class~="bg-brand-cream/90"], [class~="bg-brand-caramel/20"]) { background-color: var(--night-surface); }
+        html[data-obleyork-theme="dark"] :is([class~="bg-brand-lightBg/90"], [class~="bg-brand-dark"]) { background-color: var(--night-bg); }
+        html[data-obleyork-theme="dark"] :is([class~="bg-brand-cacao"]) { background-color: #593a29; }
+        html[data-obleyork-theme="dark"] :is([class~="text-brand-cacao"], [class~="text-brand-dark"]) { color: var(--night-ink); }
+        html[data-obleyork-theme="dark"] :is([class~="text-brand-cacao/80"], [class~="text-brand-dark/60"], [class~="text-brand-dark/75"], [class~="text-brand-dark/80"], [class~="text-brand-dark/85"]) { color: var(--night-muted); }
+        html[data-obleyork-theme="dark"] :is([class~="text-brand-terracotta"]) { color: var(--night-accent); }
+        html[data-obleyork-theme="dark"] :is([class~="text-brand-green"]) { color: #d0e4b1; }
+        html[data-obleyork-theme="dark"] :is([class~="text-red-600"], [class~="text-red-700"]) { color: #ff9a8d; }
+        html[data-obleyork-theme="dark"] :is([class~="text-amber-600"]) { color: #ffc771; }
+        html[data-obleyork-theme="dark"] :is([class~="border-brand-cacao"], [class~="border-brand-caramel"], [class~="border-brand-caramel/10"], [class~="border-brand-caramel/20"], [class~="border-brand-caramel/30"], [class~="border-brand-caramel/40"], [class~="border-brand-cream"]) { border-color: var(--night-line); }
+        html[data-obleyork-theme="dark"] .glass-header, html[data-obleyork-theme="dark"] .glass-header #mobileMenu { background: #362217; }
+        html[data-obleyork-theme="dark"] .hero-bg a[href="#builder"]:hover { background-color: #674534; }
+        html[data-obleyork-theme="dark"] :is(input:not([type="radio"]):not([type="checkbox"]), select, textarea) {
+            background-color: #261e17;
+            color: var(--night-ink);
+            border-color: var(--night-line);
+        }
+        html[data-obleyork-theme="dark"] :is(input, textarea)::placeholder { color: #cbb5a4; opacity: 1; }
+        html[data-obleyork-theme="dark"] :is(input[type="radio"],input[type="checkbox"]) { accent-color: #ef955a; }
+        html[data-obleyork-theme="dark"] :is(#categoryContainer button[aria-pressed="true"], #categoryContainer button[aria-checked="true"]) {
+            background-color: #6d422d;
+            color: var(--night-ink);
+        }
+        html[data-obleyork-theme="dark"] :is([class~="hover:bg-white"], [class~="hover:bg-brand-cream"], [class~="hover:bg-brand-cream/50"], [class~="hover:bg-brand-caramel/20"]):hover { background-color: #513a2c; }
+        html[data-obleyork-theme="dark"] :is(#builder, #modalOptions, #modalGroups) label:has(:checked) { background-color: #513a2c; }
+        html[data-obleyork-theme="dark"] .custom-scrollbar { scrollbar-color: #e5a275 #33251c; }
+        html[data-obleyork-theme="dark"] .custom-scrollbar::-webkit-scrollbar-track { background: #33251c; }
+        html[data-obleyork-theme="dark"] .custom-scrollbar::-webkit-scrollbar-thumb { background: #e5a275; }
+        html[data-obleyork-theme="dark"] :focus-visible { outline-color: #ffbc8a; }
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between antialiased bg-textured">
