@@ -8,8 +8,8 @@
     <meta name="theme-color" content="#422517">
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="img/favicon.png">
-    <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="96x96" href="img/obleyork-icon-96.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="img/obleyork-touch-180.png">
 
     <!-- Open Graph / redes sociales
          IMPORTANTE: cuando tengas dominio, cambia og:image y og:url por URLs absolutas
@@ -34,7 +34,7 @@
         "name": "OBLEYORK",
         "description": "Obleas, solteritas, mazamorra y bowls colombianos en Nueva York.",
         "image": "img/og-image.jpg",
-        "logo": "img/logo.webp",
+        "logo": "https://obleyork.com/img/obleyork-logo-claro.png",
         "telephone": "+1-347-685-0914",
         "servesCuisine": "Colombian",
         "priceRange": "$",
@@ -94,6 +94,31 @@
             background-size: cover !important;
             background-position: center !important;
         }
+        /* Logotipo adaptable; el modo oscuro solo cambia la navegación. */
+        .obleyork-brand {
+            display: block;
+            flex-shrink: 0;
+            width: clamp(128px, 44vw, 186px);
+            max-width: calc(100vw - 185px);
+        }
+        .obleyork-brand picture, .obleyork-brand img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+        @media (min-width: 768px) and (max-width: 940px) {
+            .obleyork-brand { width: 152px; }
+            .glass-header nav[aria-label="Principal"] { column-gap: 14px; }
+            .glass-header nav[aria-label="Principal"] > a + a { margin-inline: 0; }
+        }
+        @media (prefers-color-scheme: dark) {
+            .glass-header, .glass-header #mobileMenu {
+                background: #100c09;
+                border-color: #654d36;
+            }
+            .glass-header nav a, .glass-header #langBtn, .glass-header #menuBtn { color: #f7e8d2; }
+            .glass-header nav a:hover { color: #e5b878; }
+        }
         /* Footer */
         .footer-bg {
             background-image:
@@ -119,12 +144,11 @@
     <!-- Header Navigation -->
     <header class="sticky top-0 z-40 glass-header border-b border-brand-caramel/20 shadow-sm transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
-            <a href="#" class="flex items-center gap-2 group" aria-label="OBLEYORK – inicio">
-                <img src="img/apple-touch-icon.png" alt="" width="44" height="44" class="w-11 h-11 rounded-full shadow-md group-hover:scale-105 transition-transform">
-                <div class="flex flex-col">
-                    <span class="font-title font-extrabold text-xl sm:text-2xl tracking-wider text-brand-cacao leading-none">OBLEYORK</span>
-                    <span class="text-[10px] uppercase font-bold tracking-widest text-brand-terracotta">Colombian Flavors NYC</span>
-                </div>
+            <a href="#" class="obleyork-brand" aria-label="OBLEYORK – inicio">
+                <picture>
+                    <source media="(prefers-color-scheme: dark)" srcset="img/obleyork-logo-oscuro.png">
+                    <img src="img/obleyork-logo-claro.png" alt="" width="640" height="197" fetchpriority="high">
+                </picture>
             </a>
 
             <!-- Navigation Links (desktop) -->
