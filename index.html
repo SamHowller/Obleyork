@@ -2,6 +2,13 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <script>
+        try {
+            if (localStorage.getItem("obleyork-header-theme") === "dark") {
+                document.documentElement.dataset.obleyorkTheme = "dark";
+            }
+        } catch (_) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>OBLEYORK | Obleas y postres colombianos en Nueva York</title>
     <meta name="description" content="Obleas, solteritas, mazamorra y bowls de fresas con crema al estilo colombiano en Nueva York. Pick-up en Queens y Brooklyn y delivery en NYC. Pide por WhatsApp.">
@@ -99,7 +106,7 @@
             display: block;
             flex-shrink: 0;
             width: clamp(128px, 44vw, 186px);
-            max-width: calc(100vw - 185px);
+            max-width: calc(100vw - 214px);
         }
         .obleyork-brand picture, .obleyork-brand img {
             display: block;
@@ -111,13 +118,37 @@
             .glass-header nav[aria-label="Principal"] { column-gap: 14px; }
             .glass-header nav[aria-label="Principal"] > a + a { margin-inline: 0; }
         }
-        @media (prefers-color-scheme: dark) {
-            .glass-header, .glass-header #mobileMenu {
-                background: #100c09;
-                border-color: #654d36;
-            }
-            .glass-header nav a, .glass-header #langBtn, .glass-header #menuBtn { color: #f7e8d2; }
-            .glass-header nav a:hover { color: #e5b878; }
+        .glass-header, .glass-header #mobileMenu { background: #f2e9d4; }
+        .obleyork-brand .obleyork-brand-dark, .theme-sun { display: none; }
+        .theme-toggle {
+            display: inline-grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            flex: 0 0 34px;
+            color: #362217;
+            border: 1px solid currentColor;
+            border-radius: 50%;
+        }
+        .theme-toggle:hover { background-color: rgba(142, 93, 45, .15); }
+        .theme-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+        .theme-toggle svg { width: 17px; height: 17px; }
+        html[data-obleyork-theme="dark"] .glass-header,
+        html[data-obleyork-theme="dark"] .glass-header #mobileMenu {
+            background: #362217;
+            border-color: #654d36;
+        }
+        html[data-obleyork-theme="dark"] .glass-header nav a,
+        html[data-obleyork-theme="dark"] .glass-header #langBtn,
+        html[data-obleyork-theme="dark"] .glass-header #menuBtn,
+        html[data-obleyork-theme="dark"] .theme-toggle { color: #f7e8d2; }
+        html[data-obleyork-theme="dark"] .glass-header nav a:hover { color: #e5b878; }
+        html[data-obleyork-theme="dark"] .obleyork-brand .obleyork-brand-light,
+        html[data-obleyork-theme="dark"] .theme-moon { display: none; }
+        html[data-obleyork-theme="dark"] .obleyork-brand .obleyork-brand-dark,
+        html[data-obleyork-theme="dark"] .theme-sun { display: block; }
+        @media (max-width: 420px) {
+            .glass-header .obleyork-header-actions { gap: 4px; }
         }
         /* Footer */
         .footer-bg {
@@ -145,10 +176,8 @@
     <header class="sticky top-0 z-40 glass-header border-b border-brand-caramel/20 shadow-sm transition-all">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
             <a href="#" class="obleyork-brand" aria-label="OBLEYORK – inicio">
-                <picture>
-                    <source media="(prefers-color-scheme: dark)" srcset="img/obleyork-logo-oscuro.png">
-                    <img src="img/obleyork-logo-claro.png" alt="" width="640" height="197" fetchpriority="high">
-                </picture>
+                <img class="obleyork-brand-light" src="img/obleyork-logo-claro.png" alt="" width="640" height="197" fetchpriority="high">
+                <img class="obleyork-brand-dark" src="img/obleyork-logo-oscuro.png" alt="" width="640" height="197">
             </a>
 
             <!-- Navigation Links (desktop) -->
@@ -163,7 +192,11 @@
             </nav>
 
             <!-- Actions -->
-            <div class="flex items-center gap-2">
+            <div class="obleyork-header-actions flex items-center gap-2">
+                <button id="obleyorkTheme" class="theme-toggle" type="button" aria-label="Modo oscuro / Dark mode" aria-pressed="false" title="Modo oscuro / Dark mode">
+                    <svg class="theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg>
+                    <svg class="theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+                </button>
                 <button id="langBtn" type="button" class="font-bold text-xs text-brand-cacao border border-brand-caramel/40 rounded-full px-3 py-2 hover:bg-brand-caramel/20 transition-colors" aria-label="Change language / Cambiar idioma">EN</button>
                 <button id="cartBtn" type="button" class="relative bg-brand-terracotta hover:bg-brand-terracotta/90 text-white p-3 rounded-full shadow-md hover:shadow-lg transition-all flex items-center gap-2" data-i18n-aria="openCart" aria-label="Abrir carrito">
                     <i data-lucide="shopping-bag" class="w-5 h-5"></i>
@@ -1556,6 +1589,22 @@
             </figure>`).join("");
         refreshIcons();
     }
+    </script>
+    <script>
+        (() => {
+            const root = document.documentElement;
+            const toggle = document.getElementById("obleyorkTheme");
+            const apply = (dark) => {
+                root.dataset.obleyorkTheme = dark ? "dark" : "light";
+                toggle.setAttribute("aria-pressed", String(dark));
+            };
+            apply(root.dataset.obleyorkTheme === "dark");
+            toggle.addEventListener("click", () => {
+                const dark = root.dataset.obleyorkTheme !== "dark";
+                apply(dark);
+                try { localStorage.setItem("obleyork-header-theme", dark ? "dark" : "light"); } catch (_) {}
+            });
+        })();
     </script>
 </body>
 </html>
