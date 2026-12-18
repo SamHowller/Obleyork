@@ -54,13 +54,14 @@ async function save(reference, properties, dataSource, token) {
   const existing = await call("/data_sources/" + dataSource + "/query", {
     filter: { property: "Referencia web", rich_text: { equals: reference } }, page_size: 1,
   });
-  if (!existing.ok) return null;
+  if (!existing.ok) { console.warn("CRM Notion query failed", existing.status); return null; }
   const matches = (await existing.json()).results;
   if (!Array.isArray(matches)) return null;
   if (matches.length) return false;
   const inserted = await call("/pages", {
     parent: { type: "data_source_id", data_source_id: dataSource }, properties,
   });
+  if (!inserted.ok) console.warn("CRM Notion insert failed", inserted.status);
   return inserted.ok ? true : null;
 }
 
@@ -93,7 +94,7 @@ export default async function handler(request) {
   // completed retries. Notion does not enforce unique properties across instances.
   if (!inFlight.has(reference)) {
     inFlight.set(reference, save(reference, properties, dataSource, token)
-      .catch(() => null).finally(() => inFlight.delete(reference)));
+      .catch((error) => { console.warn("CRM Notion request failed", error?.name || "Error"); return null; }).finally(() => inFlight.delete(reference)));
   }
   const saved = await inFlight.get(reference);
   return saved === null ? respond(502, { ok: false }) : respond(saved ? 201 : 200, { ok: true });
