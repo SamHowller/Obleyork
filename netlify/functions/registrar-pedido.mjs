@@ -1,0 +1,100 @@
+const channels = new Map([
+  ["instagram", "Instagram"], ["tiktok", "TikTok"], ["whatsapp", "WhatsApp"],
+  ["web", "Web directa"], ["unknown", "Otro o desconocido"],
+]);
+const MAX_BYTES = 12288;
+const inFlight = new Map();
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+const respond = (status, result) => Response.json(result, {
+  status, headers: { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
+});
+const rich = (content) => ({ rich_text: [{ text: { content } }] });
+const selects = (name) => ({ select: { name } });
+const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
+const validDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s) &&
+  !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
+
+export const config = {
+  path: "/api/solicitudes-pedido",
+  rateLimit: { windowLimit: 8, windowSize: 60, aggregateBy: ["ip"] },
+};
+
+function toProperties(order) {
+  if (typeof order !== "object" || order === null || !uuid.test(order.reference || "") ||
+      !["delivery", "pickup"].includes(order.method) || !channels.has(order.source) ||
+      !Number.isInteger(order.subtotalCents) || order.subtotalCents < 0 || order.subtotalCents > 250000) return null;
+  const customer = clean(order.customer, 120);
+  const products = clean(order.products, 1950);
+  if (!customer || !products) return null;
+  const properties = {
+    "Pedido": { title: [{ text: { content: "Pedido web · " + customer } }] },
+    "Cliente": rich(customer),
+    "Referencia web": rich(order.reference),
+    "Estado": { status: { name: "Por confirmar" } },
+    "Canal de origen": selects(channels.get(order.source)),
+    "Modalidad": selects(order.method === "delivery" ? "Delivery" : "Pick-up"),
+    "Productos y extras": rich(products),
+    "Subtotal": { number: order.subtotalCents / 100 },
+    "Pago": selects("Pendiente"),
+  };
+  if (order.date !== null && order.date !== undefined) {
+    if (typeof order.date !== "string" || !validDate(order.date)) return null;
+    properties["Fecha de entrega o retiro"] = { date: { start: order.date } };
+  }
+  const time = clean(order.requestedTime, 30);
+  if (time && order.date) properties["Notas internas"] = rich("Hora solicitada: " + time + ". Confirmar en WhatsApp.");
+  return properties;
+}
+
+async function save(reference, properties, dataSource, token) {
+  const headers = { Authorization: "Bearer " + token, "Notion-Version": "2025-09-03", "Content-Type": "application/json" };
+  const call = (path, data) => fetch("https://api.notion.com/v1" + path, {
+    method: "POST", headers, body: JSON.stringify(data), signal: AbortSignal.timeout(4000),
+  });
+  const existing = await call("/data_sources/" + dataSource + "/query", {
+    filter: { property: "Referencia web", rich_text: { equals: reference } }, page_size: 1,
+  });
+  if (!existing.ok) return null;
+  const matches = (await existing.json()).results;
+  if (!Array.isArray(matches)) return null;
+  if (matches.length) return false;
+  const inserted = await call("/pages", {
+    parent: { type: "data_source_id", data_source_id: dataSource }, properties,
+  });
+  return inserted.ok ? true : null;
+}
+
+export default async function handler(request) {
+  if (request.method !== "POST") return respond(405, { ok: false });
+  const origin = request.headers.get("origin");
+  if ((origin && origin !== new URL(request.url).origin) ||
+      request.headers.get("sec-fetch-site") === "cross-site") return respond(403, { ok: false });
+  if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+    return respond(415, { ok: false });
+  }
+  const token = process.env.OBLEYORK_NOTION_TOKEN;
+  const dataSource = process.env.OBLEYORK_NOTION_DATA_SOURCE_ID;
+  if (process.env.OBLEYORK_CRM_ENABLED !== "true" || !token || !uuid.test(dataSource || "")) {
+    return respond(503, { ok: false });
+  }
+  if (Number(request.headers.get("content-length")) > MAX_BYTES) return respond(413, { ok: false });
+  let order;
+  try {
+    const body = await request.arrayBuffer();
+    if (body.byteLength > MAX_BYTES) return respond(413, { ok: false });
+    order = JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return respond(400, { ok: false });
+  }
+  const properties = toProperties(order);
+  if (!properties) return respond(400, { ok: false });
+  const reference = order.reference;
+  // In-flight retries in one instance share a promise; Notion lookup also catches
+  // completed retries. Notion does not enforce unique properties across instances.
+  if (!inFlight.has(reference)) {
+    inFlight.set(reference, save(reference, properties, dataSource, token)
+      .catch(() => null).finally(() => inFlight.delete(reference)));
+  }
+  const saved = await inFlight.get(reference);
+  return saved === null ? respond(502, { ok: false }) : respond(saved ? 201 : 200, { ok: true });
+}

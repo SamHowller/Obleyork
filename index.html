@@ -571,6 +571,7 @@
                     <i data-lucide="message-square" class="w-5 h-5"></i>
                     <span data-i18n="sendOrder">Enviar pedido por WhatsApp</span>
                 </button>
+                <p id="orderCrmNotice" class="hidden text-xs text-brand-cacao" role="status" aria-live="polite"></p>
             </div>
         </div>
     </div>
@@ -921,6 +922,8 @@
     let activeModalQty = 1;
     let selectedModalOptions = {};
     let toastTimer = null;
+    const orderSource = readOrderSource();
+    let recentOrderRequest = null;
 
     // =====================================================================
     // UTILIDADES
@@ -1580,8 +1583,60 @@
         return Boolean(msg);
     }
 
+    function readOrderSource() {
+        const key = "obleyork_order_source";
+        const aliases = new Map([
+            ["instagram", "instagram"], ["ig", "instagram"],
+            ["tiktok", "tiktok"], ["tt", "tiktok"],
+            ["whatsapp", "whatsapp"], ["wa", "whatsapp"],
+            ["web", "web"], ["direct", "web"], ["directo", "web"],
+        ]);
+        const params = new URLSearchParams(window.location.search);
+        const tagged = aliases.get((params.get("utm_source") || params.get("origen") || "").trim().toLowerCase());
+        try {
+            if (tagged) sessionStorage.setItem(key, tagged);
+            const saved = sessionStorage.getItem(key);
+            return tagged || aliases.get(saved) || "unknown";
+        } catch {
+            return tagged || "unknown";
+        }
+    }
+
+    function crmOrderDate(ts) {
+        if (!ts) return null;
+        const date = new Date(ts);
+        return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+            .map(part => String(part).padStart(2, "0")).join("-");
+    }
+
+    function orderReference(signature) {
+        if (recentOrderRequest?.signature === signature &&
+            Date.now() - recentOrderRequest.at < 15 * 60 * 1000) return recentOrderRequest.reference;
+        const reference = globalThis.crypto?.randomUUID?.();
+        if (reference) recentOrderRequest = { signature, reference, at: Date.now() };
+        return reference;
+    }
+
+    async function registerOrderRequest(order) {
+        try {
+            const response = await fetch("/api/solicitudes-pedido", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(order), keepalive: true,
+                signal: AbortSignal.timeout(9500),
+            });
+            if (!response.ok || !(await response.json()).ok) throw new Error("Registro no disponible");
+        } catch {
+            const box = $("orderCrmNotice");
+            box.textContent = lang === "en"
+                ? "Please send your message on WhatsApp so we can confirm your order."
+                : "Envía el mensaje en WhatsApp para que podamos confirmar tu pedido.";
+            box.classList.remove("hidden");
+        }
+    }
+
     function handleCheckoutWhatsApp() {
         $("formError").classList.add("hidden");
+        $("orderCrmNotice").classList.add("hidden");
         if (cart.length === 0) return showFormError(t("errEmpty"));
         if (updateCheckoutHoursNotice(true)) {
             $("checkoutHoursNotice").focus();
@@ -1619,10 +1674,12 @@
         msg += `📦 *DETALLE DEL PEDIDO:*\n\n`;
 
         let total = 0;
+        const productSummary = [];
         cart.forEach((item, i) => {
             const d = describeLine(item, "es");
             const sub = d.unit * item.qty;
             total += sub;
+            productSummary.push(d.name + " ×" + item.qty + (d.details.length ? " · " + d.details.join("; ") : ""));
             msg += `*${i + 1}. ${d.name}* (x${item.qty})\n`;
             msg += `   Precio unitario: ${money(d.unit)}\n`;
             d.details.forEach(x => { msg += `   - ${x}\n`; });
@@ -1636,11 +1693,27 @@
         msg += `-----------------------------------\n\n`;
         msg += `Por favor confirmen disponibilidad y total final. ¡Gracias!`;
 
-        trackEvent("order_sent", { items: cart.length, total: Math.round(total), method: method.id });
+        // Include delivery details and notes only in the WhatsApp message, never in the CRM payload.
+        const request = {
+            source: orderSource,
+            customer: name.slice(0, 120),
+            method: method.delivery ? "delivery" : "pickup",
+            date: crmOrderDate(dateTs),
+            requestedTime: timeTs ? formatTime(new Date(timeTs)) : null,
+            products: productSummary.join("\n").slice(0, 1950),
+            subtotalCents: Math.round(total * 100),
+        };
+        const reference = orderReference(JSON.stringify([request, address, phone, cart]));
+        if (reference) msg += "\n\n*Referencia web:* " + reference;
+        // This click opens WhatsApp; it does not prove a message was sent.
+        trackEvent("order_whatsapp_open", { items: cart.length, total: Math.round(total), method: method.id });
         window.open(`https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+
+        if (reference) void registerOrderRequest({ ...request, reference });
 
         setTimeout(() => {
             if (confirm(t("confirmClear"))) {
+                recentOrderRequest = null;
                 cart = [];
                 saveCart();
                 updateCartUI();
