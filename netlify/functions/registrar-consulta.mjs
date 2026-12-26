@@ -74,7 +74,8 @@ async function upsert(lead, dataSource, token) {
 
 export default async function handler(request) {
   if (request.method !== 'POST') return reply(405, { ok: false });
-  const configuredHash = process.env.OBLEYORK_MANYCHAT_SECRET_SHA256;
+  // SHA-256 verifier only, never the bearer credential. Override through environment for rotation.
+  const configuredHash = process.env.OBLEYORK_MANYCHAT_SECRET_SHA256 || 'c082a7d4f01546da52c1463d5ed62808e744ae1190ec728bcfeda6fb095ed47d';
   const token = process.env.OBLEYORK_NOTION_TOKEN;
   const dataSource = process.env.OBLEYORK_NOTION_DATA_SOURCE_ID;
   if (!configuredHash || process.env.OBLEYORK_CRM_ENABLED !== 'true' ||

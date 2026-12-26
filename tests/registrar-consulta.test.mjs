@@ -19,8 +19,11 @@ test('fails closed on invalid auth and invalid data; no Notion calls', async () 
   assert.equal((await handler(req({...input,contact_id:'invalid'}))).status, 400);
   assert.equal((await handler(req(input,secret,'GET'))).status, 405);
   delete process.env.OBLEYORK_MANYCHAT_SECRET_SHA256;
-  assert.equal((await handler(req())).status, 503);
+  assert.equal((await handler(req())).status, 401); // deployed verifier cannot accept the synthetic key
   process.env.OBLEYORK_MANYCHAT_SECRET_SHA256=createHash('sha256').update(secret).digest('hex');
+  process.env.OBLEYORK_CRM_ENABLED='false';
+  assert.equal((await handler(req())).status, 503);
+  process.env.OBLEYORK_CRM_ENABLED='true';
 });
 test('creates a consultation with no order/payment/amount fields; dedup lookup scoped to consultation', async () => {
   const calls=[];
